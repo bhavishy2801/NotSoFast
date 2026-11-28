@@ -30,7 +30,13 @@ class Client:
                 if len(body) > 32 << 20:
                     raise APIError("RESPONSE_LIMIT")
                 self.bytes_returned += len(body)
-                return json.loads(body)["result"]
+                try:
+                    data = json.loads(body)
+                    if not isinstance(data, dict) or "result" not in data:
+                        raise APIError("INVALID_RESPONSE")
+                    return data["result"]
+                except (ValueError, TypeError, KeyError):
+                    raise APIError("INVALID_RESPONSE") from None
         except urllib.error.HTTPError as exc:
             body = exc.read(65536)
             self.bytes_returned += len(body)
